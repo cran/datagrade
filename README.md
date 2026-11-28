@@ -1,5 +1,6 @@
 # datagrade
 
+[![CRAN](https://img.shields.io/cran/v/datagrade?style=flat-square&color=2a78d6)](https://CRAN.R-project.org/package=datagrade)
 [![R](https://img.shields.io/badge/R-%E2%89%A5%204.1.0-2a78d6?style=flat-square&logo=r&logoColor=white)](https://www.r-project.org)
 [![model](https://img.shields.io/badge/model-ISO%2FIEC%2025012-1baf7a?style=flat-square)](#the-fifteen-properties)
 [![properties](https://img.shields.io/badge/properties-15%20·%206%20need%20no%20spec-eda100?style=flat-square)](#the-fifteen-properties)
@@ -29,6 +30,12 @@ a statement that the standard's denominator could not be counted.
 ![One call, and everything it produces](man/figures/assessment.png)
 
 ## Install
+
+```r
+install.packages("datagrade")
+```
+
+The development version is on GitHub:
 
 ```r
 # install.packages("remotes")
@@ -133,6 +140,48 @@ Figures come from `dg_plots(report)`:
 Also works on files — `dg_assess(path = "data.csv")` — for `.csv`, `.tsv`,
 `.txt`, `.xls` and `.xlsx`.
 
+## Comparing two deliveries
+
+The same data set arrives every month. `dg_compare()` scores both versions
+against the same spec and says what moved:
+
+```r
+old <- airquality
+new <- airquality
+new$Ozone[1:40] <- NA   # a sensor stopped reporting
+new$Wind <- NULL        # a column was dropped upstream
+
+dg_compare(old, new)
+```
+
+```
+── Data quality comparison ─────────────────────────────────────────────
+Rows: 153 -> 153
+
+── ISO/IEC 25012 characteristics ──
+
+• accuracy: n/a -> n/a (not applicable)
+• completeness: 0.839 -> 0.731 (declined)
+• consistency: 1.000 -> 1.000 (unchanged)
+• credibility: n/a -> n/a (not applicable)
+• currentness: n/a -> n/a (not applicable)
+
+Overall: 0.919 -> 0.865 (declined)
+
+── Measures that changed ──
+
+• `COMP_REG` Record completeness: 0.725 -> 0.556 (declined)
+• `COMP_VAL_ESP` Data value completeness: 0.952 -> 0.906 (declined)
+
+── What changed in the data ──
+
+• Columns removed: Wind
+• More missing values in: Ozone (24.2% -> 42.5%)
+```
+
+A measure that was computable last month and is not this month is reported as
+`lost`, not as a drop to zero.
+
 ## It scales
 
 Benchmarked on `ggplot2::diamonds` (53,940 × 10, MIT licensed), then the same
@@ -146,11 +195,14 @@ real data replicated with jitter. R 4.5.2, macOS arm64, single core.
 | 5,000,000 | 340 MB | 17.08 s | 0.11 s | 83 KB |
 | **10,000,000** | **680 MB** | **38.04 s** | **0.12 s** | **83 KB** |
 
-Cost per row is 1.37 µs at 54 thousand rows and 0.94 µs at 10 million — it goes
-*down*, because fixed startup amortises. The input grows 185-fold; the report
-object grows 1%, because it holds statistics and never the data. Figures render
-in constant time at every size. Scores are identical at every size, which is how
-you know the subsampling isn't biasing anything.
+A full assessment costs about 2.2 µs per row at 54 thousand rows and 3.8 µs at
+10 million; the difference between the two is the duplicate scan. Without it
+(`check_duplicates = FALSE`), cost per row is 1.37 µs at 54 thousand and 0.94 µs
+at 10 million — it goes *down*, because fixed startup amortises. The input
+grows 185-fold; the report object grows 1%, because it holds statistics and
+never the data. Figures render in constant time at every size. Scores are
+identical at every size, which is how you know the subsampling isn't biasing
+anything.
 
 Reproduce it yourself: `Rscript inst/bench/benchmark.R`.
 

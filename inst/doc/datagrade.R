@@ -50,6 +50,18 @@ sweep[, c("source", "rows", "completeness", "consistency", "overall",
           "plausibility")]
 
 ## -----------------------------------------------------------------------------
+old <- airquality
+new <- airquality
+new$Ozone[1:40] <- NA   # a sensor stopped reporting
+new$Wind <- NULL        # a column was dropped upstream
+cmp <- dg_compare(old, new)
+cmp
+
+## -----------------------------------------------------------------------------
+cmp$scores
+head(cmp$missing, 3)
+
+## -----------------------------------------------------------------------------
 figures <- dg_plots(report)
 names(figures)
 figures$scores
